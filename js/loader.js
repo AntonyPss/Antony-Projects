@@ -414,29 +414,99 @@ function setupProject(project, projectId) {
         if (validDownloads.length > 0) {
             const fragmentDownloads = document.createDocumentFragment();
             validDownloads.forEach((download) => {
-                const a = document.createElement("a");
-                a.href = download.url;
-                a.className = "btn-secondary download-button";
                 const provider = (download.name || "")
                     .toLowerCase()
                     .replace(/[^a-z0-9]/g, "");
-                const providerClass = {
-                    linkvertise: "download-linkvertise",
-                    mcpedl: "download-mcpedl",
-                    modbay: "download-modbay",
-                    olcanomods: "download-olcanomods",
-                }[provider];
-                if (providerClass) a.classList.add(providerClass);
-                a.title = "Download with " + (download.name || "File");
-                a.target = "_blank";
-                a.rel = "noopener noreferrer";
-                const icon = document.createElement("i");
-                icon.className = "ri-download-line";
-                const span = document.createElement("span");
-                span.textContent = `${download.name || "Unnamed"}`;
-                a.appendChild(icon);
-                a.appendChild(span);
-                fragmentDownloads.appendChild(a);
+                const providerDetails = {
+                    linkvertise: {
+                        icon: "ri-external-link-line",
+                        iconDomain: "linkvertise.com",
+                        type: "Redirect link",
+                        description:
+                            "Continue through Linkvertise to reach the download.",
+                    },
+                    mcpedl: {
+                        icon: "ri-gamepad-line",
+                        iconDomain: "mcpedl.com",
+                        type: "Community platform",
+                        description:
+                            "View the project listing and its download details.",
+                    },
+                    modbay: {
+                        icon: "ri-store-2-line",
+                        iconDomain: "modbay.org",
+                        type: "Community marketplace",
+                        description:
+                            "View the project page and available download.",
+                    },
+                    olcanomods: {
+                        icon: "ri-fire-line",
+                        iconDomain: "olcano.net",
+                        type: "Mod platform",
+                        description:
+                            "View the project page and available download.",
+                    },
+                };
+                const details = providerDetails[provider] || {
+                    icon: "ri-download-cloud-2-line",
+                    description:
+                        "Open the source page for download information.",
+                };
+
+                const card = document.createElement("a");
+                card.href = download.url;
+                card.className = `download-card download-card-${provider || "external"}`;
+                card.title = `Open ${download.name || "download source"}`;
+                card.target = "_blank";
+                card.rel = "noopener noreferrer";
+
+                const iconWrap = document.createElement("span");
+                iconWrap.className = "download-card-icon";
+                const fallbackIcon = document.createElement("i");
+                fallbackIcon.className = details.icon;
+                fallbackIcon.setAttribute("aria-hidden", "true");
+                const providerLogo = document.createElement("img");
+                providerLogo.className = "download-card-logo";
+                providerLogo.alt = "";
+                providerLogo.setAttribute("aria-hidden", "true");
+                providerLogo.loading = "lazy";
+                providerLogo.decoding = "async";
+                providerLogo.referrerPolicy = "no-referrer";
+                const iconDomain = details.iconDomain || provider;
+                const iconSources = [
+                    `https://${iconDomain}/favicon.ico`,
+                    `https://www.google.com/s2/favicons?domain=${encodeURIComponent(iconDomain)}&sz=64`,
+                ];
+                let iconSourceIndex = 0;
+                providerLogo.onerror = () => {
+                    iconSourceIndex += 1;
+                    if (iconSourceIndex < iconSources.length) {
+                        providerLogo.src = iconSources[iconSourceIndex];
+                    } else {
+                        providerLogo.remove();
+                        iconWrap.appendChild(fallbackIcon);
+                    }
+                };
+                providerLogo.src = iconSources[iconSourceIndex];
+                iconWrap.appendChild(providerLogo);
+
+                const content = document.createElement("span");
+                content.className = "download-card-content";
+                const name = document.createElement("strong");
+                name.className = "download-card-name";
+                name.textContent = download.name || "Download source";
+                const description = document.createElement("span");
+                description.className = "download-card-description";
+                description.textContent =
+                    download.description || details.description;
+                content.append(name, description);
+
+                const arrow = document.createElement("i");
+                arrow.className = "ri-arrow-right-up-line download-card-arrow";
+                arrow.setAttribute("aria-hidden", "true");
+
+                card.append(iconWrap, content, arrow);
+                fragmentDownloads.appendChild(card);
             });
             downloads.innerHTML = "";
             downloads.appendChild(fragmentDownloads);
